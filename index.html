@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terminal QR y Cobros - Polideportivo</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #1e293b;
+      --accent: #2563eb;
+      --green-bg: #dcfce7;
+      --green-text: #166534;
+      --yellow-bg: #fef9c3;
+      --yellow-text: #854d0e;
+      --red-bg: #fee2e2;
+      --red-text: #991b1b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; -webkit-tap-highlight-color: transparent; min-width: 0; }
+    html, body { margin: 0; padding: 0; width: 100%; max-width: 100%; overflow-x: hidden; background: var(--bg); color: var(--text); }
+    body { padding: 16px; }
+    .container { width: 100%; max-width: 920px; margin: 0 auto; }
+    .search-bar {
+      display: flex; gap: 10px; flex-wrap: wrap; background: var(--card); padding: 14px;
+      border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 12px;
+    }
+    .search-bar input {
+      flex: 1 1 200px; width: 100%; min-width: 0; padding: 12px 14px; font-size: 16px; border: 2px solid var(--border);
+      border-radius: 8px; outline: none;
+    }
+    .search-bar input:focus { border-color: var(--accent); }
+    button {
+      padding: 12px 16px; min-height: 44px; font-size: 14px; font-weight: 600; border: none;
+      border-radius: 8px; cursor: pointer; transition: 0.15s; touch-action: manipulation;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #334155; }
+    .btn-camera { background: #0f766e; color: #fff; }
+    .btn-camera:hover { background: #115e59; }
+    .btn-stop { background: #dc2626; color: #fff; }
+    .btn-stop:hover { background: #b91c1c; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-green:hover { background: #15803d; }
+    .btn-blue { background: var(--accent); color: #fff; }
+    .btn-blue:hover { background: #1d4ed8; }
+    .camera-box {
+      background: var(--card); border-radius: 10px; padding: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 16px;
+    }
+    .camera-top {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
+    }
+    .camera-top select {
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px;
+    }
+    #qr-reader { width: 100%; max-width: 460px; margin: 0 auto; border-radius: 8px; overflow: hidden; }
+    .grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border-radius: 10px; padding: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .header-socio { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 12px; }
+    .socio-nombre { font-size: 20px; font-weight: 700; margin: 0; }
+    .socio-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .badge {
+      padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 13px; letter-spacing: 0.5px;
+    }
+    .badge-ACTIVO { background: var(--green-bg); color: var(--green-text); }
+    .badge-DEUDA { background: var(--yellow-bg); color: var(--yellow-text); }
+    .badge-MORA { background: var(--red-bg); color: var(--red-text); }
+    .info-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px; }
+    .info-item span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .info-item strong { font-size: 14px; }
+    .finance-box {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; margin: 14px 0; text-align: center;
+    }
+    .finance-box div span { display: block; font-size: 11px; color: var(--muted); }
+    .finance-box div strong { font-size: 16px; }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+    .form-group input, .form-group select {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px;
+    }
+    .alert-banner {
+      background: #eff6ff; border-left: 4px solid var(--accent); padding: 8px 12px;
+      font-size: 12px; border-radius: 4px; margin-top: 10px; color: #1e3a8a;
+    }
+    .status-msg { margin-bottom: 12px; font-size: 13px; font-weight: 600; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+    }
+    .modal-card {
+      background: var(--card); border-radius: 12px; width: 100%; max-width: 540px;
+      padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto;
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;
+    }
+    .modal-head h3 { margin: 0; font-size: 17px; }
+    .btn-close { background: #e2e8f0; color: #0f172a; padding: 6px 12px; }
+
+    /* Adaptación móvil (celular) */
+    @media (max-width: 600px) {
+      html, body { width: 100% !important; max-width: 100% !important; overflow-x: hidden !important; }
+      body { padding: 10px !important; }
+      .container, .card, .search-bar, .camera-box { width: 100% !important; max-width: 100% !important; }
+      .search-bar { display: flex !important; flex-direction: column !important; align-items: stretch !important; padding: 12px !important; gap: 8px !important; }
+      .search-bar input { flex: none !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; font-size: 16px !important; padding: 12px !important; }
+      .search-bar button { width: 100% !important; max-width: 100% !important; padding: 12px 14px !important; font-size: 15px !important; }
+      .grid { grid-template-columns: 1fr !important; width: 100% !important; }
+      .card { padding: 14px !important; }
+      .header-socio { flex-direction: column; align-items: flex-start; gap: 8px; }
+      .socio-nombre { font-size: 18px; }
+      .badge { align-self: flex-start; }
+      .finance-box { grid-template-columns: 1fr !important; gap: 10px; text-align: left; }
+      .finance-box div { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #e2e8f0; padding-bottom: 6px; }
+      .finance-box div:last-child { border-bottom: none; padding-bottom: 0; }
+      .info-list { grid-template-columns: 1fr !important; gap: 8px; }
+      .form-group input, .form-group select { width: 100% !important; max-width: 100% !important; font-size: 16px !important; padding: 11px 12px !important; }
+      .modal-card { width: 100% !important; max-width: 100% !important; padding: 16px !important; border-radius: 10px; }
+      .modal-card div[style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
+      .modal-card div[style*="justify-content:flex-end"] { flex-direction: column-reverse !important; }
+      .modal-card div[style*="justify-content:flex-end"] button { width: 100% !important; }
+      #btnVerFicha, #btnVerFicha button { width: 100% !important; }
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Buscador / Lector Manual y Cámara -->
+    <div class="search-bar">
+      <input type="text" id="inputQR" placeholder="Escaneá con cámara, lector o escribí Codigo_QR (ej: POLI-SOC-001)" autofocus
+             onkeydown="if(event.key==='Enter') buscarSocio()">
+      <button class="btn-primary" onclick="buscarSocio()">🔍 Consultar</button>
+      <button class="btn-blue" onclick="abrirModalNuevaFicha()">➕ Nueva Ficha</button>
+      <button id="btnAbrirCamara" class="btn-camera" onclick="iniciarCamara()">📷 Leer QR con Cámara</button>
+      <button id="btnCerrarCamara" class="btn-stop hidden" onclick="detenerCamara()">⏹ Apagar Cámara</button>
+    </div>
+
+    <!-- Contenedor de Cámara QR -->
+    <div id="boxCamara" class="camera-box hidden">
+      <div class="camera-top">
+        <strong>📷 Escáner QR por Cámara</strong>
+        <div>
+          <label for="selectCamara" style="font-size:12px; color:var(--muted);">Cámara:</label>
+          <select id="selectCamara" onchange="cambiarCamara()"></select>
+        </div>
+      </div>
+      <div id="qr-reader"></div>
+      <div style="font-size:12px; color:var(--muted); text-align:center; margin-top:8px;">
+        Apuntá el código QR de la tarjeta del socio frente a la cámara. Al detectarlo se consultará automáticamente.
+      </div>
+    </div>
+
+        <!-- Modal Alta de Nueva Ficha Correlativa -->
+    <div id="modalNuevaFicha" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>➕ Generar Nueva Ficha Correlativa</h3>
+          <button type="button" class="btn-close" onclick="cerrarModalNuevaFicha()">✕</button>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label>Siguiente Codigo_QR (Correlativo)</label>
+            <input type="text" id="nfCodigoQR" readonly style="background:#f8fafc; font-weight:700;">
+          </div>
+          <div class="form-group">
+            <label>Categoría</label>
+            <input type="text" id="nfCategoria" placeholder="Ej: Sub-11">
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label>Apellido y Nombre *</label>
+            <input type="text" id="nfNombre" placeholder="Ej: Pérez, Juan">
+          </div>
+          <div class="form-group">
+            <label>DNI</label>
+            <input type="text" id="nfDni" placeholder="Ej: 49.111.222">
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label>Actividades</label>
+            <input type="text" id="nfActividades" placeholder="Ej: Fútbol Infantil">
+          </div>
+          <div class="form-group">
+            <label>Días y Horarios</label>
+            <input type="text" id="nfHorarios" placeholder="Ej: Lun y Mié 17:30">
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label>Semana de Actividad</label>
+            <input type="text" id="nfSemana" value="Semanas 1 a 4">
+          </div>
+          <div class="form-group">
+            <label>Cuota Mensual ($)</label>
+            <input type="number" id="nfCuota" placeholder="Ej: 32000" min="0">
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label>Tutor / Contacto</label>
+            <input type="text" id="nfTutor" placeholder="Nombre del tutor">
+          </div>
+          <div class="form-group">
+            <label>Teléfono Emergencia</label>
+            <input type="text" id="nfTelefono" placeholder="Ej: 11-5555-6666">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Indumentaria / Talle</label>
+          <input type="text" id="nfIndumentaria" placeholder="Ej: Conjunto Talle 12">
+        </div>
+
+        <div class="form-group">
+          <label>Observaciones</label>
+          <input type="text" id="nfObservaciones" placeholder="Opcional">
+        </div>
+
+        <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:12px;">
+          <button type="button" class="btn-close" onclick="cerrarModalNuevaFicha()">Cancelar</button>
+          <button type="button" id="btnGuardarNuevaFicha" class="btn-green" onclick="guardarNuevaFicha()">
+            ✅ Crear Ficha y Guardar en Padrón
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="msgGlobal" class="status-msg"></div>
+
+    <!-- Panel Principal del Socio -->
+    <div id="panelSocio" class="grid hidden">
+      <div class="card">
+        <div class="header-socio">
+          <div>
+            <h2 class="socio-nombre" id="sNombre">-</h2>
+            <div class="socio-sub" id="sSub">-</div>
+          </div>
+          <span id="sBadge" class="badge">ACTIVO</span>
+        </div>
+
+        <div class="finance-box">
+          <div><span>Cuota / Cargos</span><strong id="sCuota">$0</strong></div>
+          <div><span>Abonado</span><strong id="sAbonado">$0</strong></div>
+          <div><span>Saldo Mes</span><strong id="sSaldo">$0</strong></div>
+        </div>
+
+        <div class="info-list">
+          <div class="info-item"><span>Actividades</span><strong id="sActividades">-</strong></div>
+          <div class="info-item"><span>Días y Horarios</span><strong id="sHorarios">-</strong></div>
+          <div class="info-item"><span>Semana de Actividad</span><strong id="sSemana">-</strong></div>
+          <div class="info-item"><span>Valor Ref. Semanal</span><strong id="sValSemanal">$0</strong></div>
+          <div class="info-item"><span>Indumentaria / Talles</span><strong id="sIndumentaria">-</strong></div>
+          <div class="info-item"><span>Tutor / Emergencia</span><strong id="sTutor">-</strong></div>
+        </div>
+
+        <div id="sAlertas" class="alert-banner hidden"></div>
+
+        <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="btn-green" style="flex:1;" onclick="ficharIngreso()">✅ Registrar Asistencia (Fichar QR)</button>
+          <a id="btnVerFicha" href="#" target="_blank" style="text-decoration:none;">
+            <button type="button" class="btn-primary">📄 Abrir Ficha</button>
+          </a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0; font-size:16px; border-bottom:1px solid var(--border); padding-bottom:8px;">
+          💳 Registrar Pago a Cuenta o Cargo
+        </h3>
+
+        <div class="form-group">
+          <label>Tipo de Movimiento</label>
+          <select id="mTipo">
+            <option value="Entrega Parcial">Entrega Parcial / Pago a Cuenta</option>
+            <option value="Pago Total">Pago Total / Cancelación</option>
+            <option value="Cargo Cuota">Cargo Cuota Mensual</option>
+            <option value="Cargo Semanal">Cargo Cuota Semanal</option>
+            <option value="Cargo Indumentaria">Cargo Indumentaria / Ropa</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Monto ($)</label>
+          <input type="number" id="mMonto" placeholder="Ej: 15000" min="1">
+        </div>
+
+        <div class="form-group">
+          <label>Concepto / Detalle (opcional)</label>
+          <input type="text" id="mConcepto" placeholder="Ej: Entrega semana 1 y 2">
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="form-group">
+            <label>Medio de Pago</label>
+            <select id="mMedio">
+              <option value="Efectivo">Efectivo</option>
+              <option value="Transferencia">Transferencia</option>
+              <option value="Mercado Pago">Mercado Pago</option>
+              <option value="Débito">Débito</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Nro. Comprobante</label>
+            <input type="text" id="mComprobante" placeholder="Opcional">
+          </div>
+        </div>
+
+        <button class="btn-blue" style="width:100%; margin-top:6px;" onclick="guardarMovimiento()">
+          💾 Guardar Movimiento y Actualizar Semáforo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+
+    // === CONFIGURACIÓN WEB ESTÁTICA (NETLIFY + APPS SCRIPT) ===
+    // Reemplazá esta URL por la de tu implementación Web App (/exec) configurada con acceso "Cualquier usuario"
+    const APPS_SCRIPT_URL = 'PEGA_AQUI_TU_URL_WEB_APP_EXEC';
+
+    async function llamarApi(action, payload = {}) {
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes('PEGA_AQUI')) {
+        throw new Error('Configurá APPS_SCRIPT_URL en el código de la web con la URL /exec de Apps Script.');
+      }
+
+      const resp = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, payload: payload })
+      });
+
+      const text = await resp.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        throw new Error('Respuesta no válida del servidor Apps Script. Verificá que la implementación tenga acceso "Cualquier usuario" y devuelva JSON.');
+      }
+
+      if (!resp.ok || data.ok === false) {
+        throw new Error(data.error || data.message || 'Error en el servidor.');
+      }
+      return data.data !== undefined ? data.data : data;
+    }
+
+    let socioActual = null;
+    let html5QrCode = null;
+    let camaraActiva = false;
+    let ultimoCodigoEscaneado = '';
+    let tiempoUltimoEscaneo = 0;
+
+    function formatoPesos(num) {
+      return '$' + Number(num || 0).toLocaleString('es-AR');
+    }
+
+    function mostrarMensaje(texto, esError = false) {
+      const el = document.getElementById('msgGlobal');
+      el.style.color = esError ? '#991b1b' : '#166534';
+      el.textContent = texto;
+    }
+
+    async function iniciarCamara() {
+      if (typeof Html5Qrcode === 'undefined') {
+        mostrarMensaje('❌ No se pudo cargar la librería de cámara. Verificá la conexión a internet.', true);
+        return;
+      }
+
+      document.getElementById('boxCamara').classList.remove('hidden');
+      document.getElementById('btnAbrirCamara').classList.add('hidden');
+      document.getElementById('btnCerrarCamara').classList.remove('hidden');
+      mostrarMensaje('Solicitando acceso a la cámara...');
+
+      try {
+        if (!html5QrCode) {
+          html5QrCode = new Html5Qrcode('qr-reader');
+        }
+
+        const cameras = await Html5Qrcode.getCameras();
+        if (!cameras || cameras.length === 0) {
+          throw new Error('No se detectó ninguna cámara disponible en el dispositivo.');
+        }
+
+        const select = document.getElementById('selectCamara');
+        select.innerHTML = '';
+        cameras.forEach((cam, idx) => {
+          const opt = document.createElement('option');
+          opt.value = cam.id;
+          opt.textContent = cam.label || ('Cámara ' + (idx + 1));
+          select.appendChild(opt);
+        });
+
+        // Preferir cámara trasera si existe
+        const trasera = cameras.find(c => /back|rear|environment|trasera/i.test(c.label));
+        const cameraId = trasera ? trasera.id : cameras[0].id;
+        select.value = cameraId;
+
+        await arrancarStreamCamara(cameraId);
+      } catch (err) {
+        mostrarMensaje('❌ Error de cámara: ' + (err.message || err), true);
+      }
+    }
+
+    async function arrancarStreamCamara(cameraId) {
+      if (camaraActiva && html5QrCode) {
+        await html5QrCode.stop();
+        camaraActiva = false;
+      }
+
+      await html5QrCode.start(
+        cameraId,
+        { fps: 10, qrbox: { width: 230, height: 230 } },
+        onScanSuccess,
+        () => {}
+      );
+      camaraActiva = true;
+      mostrarMensaje('📷 Cámara lista. Escaneá un código QR.');
+    }
+
+    async function cambiarCamara() {
+      const cameraId = document.getElementById('selectCamara').value;
+      if (cameraId) {
+        await arrancarStreamCamara(cameraId);
+      }
+    }
+
+    async function detenerCamara() {
+      try {
+        if (html5QrCode && camaraActiva) {
+          await html5QrCode.stop();
+          camaraActiva = false;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      document.getElementById('boxCamara').classList.add('hidden');
+      document.getElementById('btnCerrarCamara').classList.add('hidden');
+      document.getElementById('btnAbrirCamara').classList.remove('hidden');
+      mostrarMensaje('Cámara apagada.');
+    }
+
+    function onScanSuccess(decodedText) {
+      const codigo = (decodedText || '').trim();
+      const ahora = Date.now();
+      if (!codigo) return;
+      if (codigo === ultimoCodigoEscaneado && (ahora - tiempoUltimoEscaneo) < 2500) return;
+
+      ultimoCodigoEscaneado = codigo;
+      tiempoUltimoEscaneo = ahora;
+
+      document.getElementById('inputQR').value = codigo;
+      mostrarMensaje('📷 QR detectado: ' + codigo + '. Consultando...');
+      buscarSocio();
+    }
+
+    function renderizarSocio(s) {
+      socioActual = s;
+      document.getElementById('panelSocio').classList.remove('hidden');
+      document.getElementById('sNombre').textContent = s.nombre;
+      document.getElementById('sSub').textContent = `QR: ${s.codigoQR} | Cat: ${s.categoria || '-'}`;
+
+      const badge = document.getElementById('sBadge');
+      badge.textContent = s.estadoSemaforo;
+      badge.className = 'badge badge-' + s.estadoSemaforo;
+
+      document.getElementById('sCuota').textContent = formatoPesos(s.cuotaMensual);
+      document.getElementById('sAbonado').textContent = formatoPesos(s.totalAbonado);
+      document.getElementById('sSaldo').textContent = formatoPesos(s.saldoMes);
+      document.getElementById('sActividades').textContent = s.actividades || '-';
+      document.getElementById('sHorarios').textContent = s.diasHorarios || '-';
+      document.getElementById('sSemana').textContent = s.semanaActividad || '-';
+      document.getElementById('sValSemanal').textContent = formatoPesos(s.valorSemanal);
+      document.getElementById('sIndumentaria').textContent = s.indumentaria || '-';
+      document.getElementById('sTutor').textContent = `${s.tutor || '-'} (${s.telefono || '-'})`;
+
+      const linkFicha = document.getElementById('btnVerFicha');
+      if (s.urlFicha && s.urlFicha.startsWith('http')) {
+        linkFicha.href = s.urlFicha;
+        linkFicha.style.display = 'inline-block';
+      } else {
+        linkFicha.style.display = 'none';
+      }
+
+      const boxAlertas = document.getElementById('sAlertas');
+      if (s.alertas && s.alertas.length > 0) {
+        boxAlertas.innerHTML = '<strong>📅 Próximas fechas:</strong> ' + s.alertas.join(' • ');
+        boxAlertas.classList.remove('hidden');
+      } else {
+        boxAlertas.classList.add('hidden');
+      }
+    }
+
+    function buscarSocio() {
+      const code = document.getElementById('inputQR').value.trim();
+      if (!code) return;
+      mostrarMensaje('Buscando socio por Codigo_QR...');
+      llamarApi('buscarSocioPorQR', { codigoQR: code })
+        .then(res => {
+          mostrarMensaje('');
+          renderizarSocio(res);
+          document.getElementById('inputQR').select();
+        })
+        .catch(err => {
+          document.getElementById('panelSocio').classList.add('hidden');
+          mostrarMensaje('❌ ' + err.message, true);
+        });
+    }
+
+    function ficharIngreso() {
+      if (!socioActual) return;
+      mostrarMensaje('Registrando asistencia...');
+      llamarApi('registrarAsistenciaQR', { codigoQR: socioActual.codigoQR, actividadSeleccionada: socioActual.actividades })
+        .then(res => {
+          mostrarMensaje('✅ ' + res.mensaje);
+          renderizarSocio(res.socio);
+        })
+        .catch(err => mostrarMensaje('❌ ' + err.message, true));
+    }
+
+    function guardarMovimiento() {
+      if (!socioActual) return;
+      const monto = document.getElementById('mMonto').value;
+      if (!monto || Number(monto) <= 0) {
+        mostrarMensaje('❌ Ingresá un monto válido.', true);
+        return;
+      }
+
+      const payload = {
+        codigoQR: socioActual.codigoQR,
+        tipoMovimiento: document.getElementById('mTipo').value,
+        monto: Number(monto),
+        concepto: document.getElementById('mConcepto').value.trim(),
+        medioPago: document.getElementById('mMedio').value,
+        comprobante: document.getElementById('mComprobante').value.trim()
+      };
+
+      mostrarMensaje('Guardando movimiento...');
+      llamarApi('registrarMovimientoCuenta', payload)
+        .then(socioActualizado => {
+          mostrarMensaje('✅ Movimiento registrado y saldo actualizado.');
+          document.getElementById('mMonto').value = '';
+          document.getElementById('mConcepto').value = '';
+          document.getElementById('mComprobante').value = '';
+          renderizarSocio(socioActualizado);
+        })
+        .catch(err => mostrarMensaje('❌ ' + err.message, true));
+    }
+
+    function abrirModalNuevaFicha() {
+      document.getElementById('nfNombre').value = '';
+      document.getElementById('nfDni').value = '';
+      document.getElementById('nfCategoria').value = '';
+      document.getElementById('nfActividades').value = '';
+      document.getElementById('nfHorarios').value = '';
+      document.getElementById('nfSemana').value = 'Semanas 1 a 4';
+      document.getElementById('nfCuota').value = '';
+      document.getElementById('nfTutor').value = '';
+      document.getElementById('nfTelefono').value = '';
+      document.getElementById('nfIndumentaria').value = '';
+      document.getElementById('nfObservaciones').value = '';
+      document.getElementById('nfCodigoQR').value = 'Calculando...';
+      document.getElementById('modalNuevaFicha').classList.remove('hidden');
+
+      llamarApi('obtenerSiguienteCodigoQR', {})
+        .then(sigCodigo => {
+          document.getElementById('nfCodigoQR').value = sigCodigo;
+        })
+        .catch(err => {
+          mostrarMensaje('❌ ' + err.message, true);
+        });
+    }
+
+    function cerrarModalNuevaFicha() {
+      document.getElementById('modalNuevaFicha').classList.add('hidden');
+    }
+
+    function guardarNuevaFicha() {
+      const nombre = document.getElementById('nfNombre').value.trim();
+      if (!nombre) {
+        mostrarMensaje('❌ Completá el Apellido y Nombre para generar la ficha.', true);
+        return;
+      }
+
+      const payload = {
+        codigoQR: document.getElementById('nfCodigoQR').value.trim(),
+        nombre: nombre,
+        dni: document.getElementById('nfDni').value.trim(),
+        categoria: document.getElementById('nfCategoria').value.trim(),
+        actividades: document.getElementById('nfActividades').value.trim(),
+        diasHorarios: document.getElementById('nfHorarios').value.trim(),
+        semanaActividad: document.getElementById('nfSemana').value.trim(),
+        cuotaMensual: Number(document.getElementById('nfCuota').value) || 0,
+        tutor: document.getElementById('nfTutor').value.trim(),
+        telefono: document.getElementById('nfTelefono').value.trim(),
+        indumentaria: document.getElementById('nfIndumentaria').value.trim(),
+        observaciones: document.getElementById('nfObservaciones').value.trim()
+      };
+
+      const btn = document.getElementById('btnGuardarNuevaFicha');
+      btn.disabled = true;
+      mostrarMensaje('Generando ficha correlativa y guardando en padrón...');
+
+      llamarApi('crearNuevaFichaCorrelativa', payload)
+        .then(res => {
+          btn.disabled = false;
+          cerrarModalNuevaFicha();
+          document.getElementById('inputQR').value = res.codigoQR;
+          mostrarMensaje('✅ ' + res.mensaje);
+          renderizarSocio(res.socio);
+        })
+        .catch(err => {
+          btn.disabled = false;
+          cerrarModalNuevaFicha();
+          mostrarMensaje('❌ ' + err.message, true);
+        });
+    }
+
+  </script>
+</body>
+</html>
