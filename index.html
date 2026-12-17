@@ -338,7 +338,7 @@
 
     // === CONFIGURACIÓN WEB ESTÁTICA (NETLIFY + APPS SCRIPT) ===
     // Reemplazá esta URL por la de tu implementación Web App (/exec) configurada con acceso "Cualquier usuario"
-    const APPS_SCRIPT_URL = 'PEGA_AQUI_TU_URL_WEB_APP_EXEC';
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzCX7ohLFgBABmTIrfRTIohLkpMs_H5ZelJtGRREb4kXSwiKuUdDpMjgPrdMKSRqx0P/exec';
 
     async function llamarApi(action, payload = {}) {
       if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes('PEGA_AQUI')) {
